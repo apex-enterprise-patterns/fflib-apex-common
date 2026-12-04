@@ -151,7 +151,7 @@ public virtual inherited sharing class fflib_SObjectUnitOfWork
                 return;
             }
             
-            System.EventBus.publish(objList);
+            System.EventBus.publishWithAccessLevel(objList, AccessLevel.SYSTEM_MODE);
         }
 		@NamespaceAccessible
 		public virtual void emptyRecycleBin(List<SObject> objList)
