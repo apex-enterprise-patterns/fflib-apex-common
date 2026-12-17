@@ -338,5 +338,39 @@ private inherited sharing class fflib_SecurityUtilsTest {
 			);
 		}
 	}
-	
+
+	@isTest
+	static void unknownFieldName_namesObjectAndField() {
+		// #547 Each check used to throw "Attempt to de-reference a null object" without naming the field
+		assertInvalidField('insert', 'Account', 'NoSuchField__c');
+		assertInvalidField('read', 'Contact', 'LastNmae');
+		assertInvalidField('update', 'Lead', 'NoSuchField__c');
+
+		// An unknown name is a coding error, not a permission issue, so the bypass does not hide it
+		fflib_SecurityUtils.BYPASS_INTERNAL_FLS_AND_CRUD = true;
+		assertInvalidField('read', 'Contact', 'LastNmae');
+	}
+
+	private static void assertInvalidField(String operation, String objectName, String fieldName) {
+		Schema.SObjectType objType = Schema.getGlobalDescribe().get(objectName);
+		fflib_QueryFactory.InvalidFieldException ex;
+		try {
+			if (operation == 'insert') {
+				fflib_SecurityUtils.checkFieldIsInsertable(objType, fieldName);
+			} else if (operation == 'read') {
+				fflib_SecurityUtils.checkFieldIsReadable(objType, fieldName);
+			} else {
+				fflib_SecurityUtils.checkFieldIsUpdateable(objType, fieldName);
+			}
+		} catch (fflib_QueryFactory.InvalidFieldException e) {
+			ex = e;
+		}
+		System.assertNotEquals(null, ex, 'Expected an InvalidFieldException for ' + operation + ' of ' + objectName + '.' + fieldName);
+		System.assertEquals(
+			'Invalid field \'' + fieldName + '\' for object \'' + objectName + '\'',
+			ex.getMessage(),
+			'The message should name the object and the field'
+		);
+	}
+
 }
