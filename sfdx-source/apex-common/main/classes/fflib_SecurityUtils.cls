@@ -217,11 +217,12 @@ public inherited sharing class fflib_SecurityUtils
     /**
      * Checks insert field level security only (no CRUD) for the specified fields on {@code objType}
      * @exception FlsException if the running user does not have insert rights to the {@code fieldName} field.
+     * @exception fflib_QueryFactory.InvalidFieldException if {@code objType} has no field named {@code fieldName}.
     **/
     @NamespaceAccessible
     public static void checkFieldIsInsertable(SObjectType objType, String fieldName)
     {
-        checkFieldIsInsertable(objType, fflib_SObjectDescribe.getDescribe(objType).getField(fieldName));
+        checkFieldIsInsertable(objType, getFieldToken(objType, fieldName));
     }
 
     /**
@@ -250,11 +251,12 @@ public inherited sharing class fflib_SecurityUtils
     /**
      * Checks read field level security only (no CRUD) for the specified fields on {@code objType}
      * @exception FlsException if the running user does not have read rights to the {@code fieldName} field.
+     * @exception fflib_QueryFactory.InvalidFieldException if {@code objType} has no field named {@code fieldName}.
     **/
     @NamespaceAccessible
     public static void checkFieldIsReadable(SObjectType objType, String fieldName)
     {
-    	checkFieldIsReadable(objType, fflib_SObjectDescribe.getDescribe(objType).getField(fieldName));
+    	checkFieldIsReadable(objType, getFieldToken(objType, fieldName));
     }
 
     /**
@@ -284,11 +286,12 @@ public inherited sharing class fflib_SecurityUtils
     /**
      * Checks update field level security only (no CRUD) for the specified fields on {@code objType}
      * @exception FlsException if the running user does not have update rights to the {@code fieldName} field.
-    **/    
+     * @exception fflib_QueryFactory.InvalidFieldException if {@code objType} has no field named {@code fieldName}.
+    **/
     @NamespaceAccessible
     public static void checkFieldIsUpdateable(SObjectType objType, String fieldName)
     {
-        checkFieldIsUpdateable(objType, fflib_SObjectDescribe.getDescribe(objType).getField(fieldName));
+        checkFieldIsUpdateable(objType, getFieldToken(objType, fieldName));
     }
 
     /**
@@ -313,6 +316,18 @@ public inherited sharing class fflib_SecurityUtils
         if (!fieldDescribe.isUpdateable())
             throw new FlsException(OperationType.MODIFY, objType, fieldDescribe.getSObjectField());
 	}
+
+    /**
+     * Resolves {@code fieldName} on {@code objType}. A name the object does not have, such as a typo or a field that
+     * exists only in some orgs, fails here with an exception naming both, instead of a NullPointerException later.
+    **/
+    private static SObjectField getFieldToken(SObjectType objType, String fieldName)
+    {
+        SObjectField fieldToken = fflib_SObjectDescribe.getDescribe(objType).getField(fieldName);
+        if (fieldToken == null)
+            throw new fflib_QueryFactory.InvalidFieldException(fieldName, objType);
+        return fieldToken;
+    }
 
 	/**
 	 * CheckObjectIs* methods check only CRUD
