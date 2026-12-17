@@ -91,13 +91,46 @@ private with sharing class fflib_StringBuilderTest
 	{
 		List<Schema.SObjectField> fields = new List<Schema.SObjectField> { Account.Name, Account.Id, Account.AccountNumber, Account.AccountNumber, Account.AnnualRevenue };
 		fflib_StringBuilder.FieldListBuilder sb = new fflib_StringBuilder.FieldListBuilder(fields);
-		List<String> fieldList = sb.getStringValue().split(',');
-		Set<String> fieldSet = new Set<String>(fieldList);
-		system.assertEquals(4, fieldSet.size());
-		system.assert(fieldSet.contains('Name'));
-		system.assert(fieldSet.contains('Id'));
-		system.assert(fieldSet.contains('AccountNumber'));
-		system.assert(fieldSet.contains('AnnualRevenue'));
+		// #546 AccountNumber is passed twice but selected once, in first-occurrence order
+		system.assertEquals('Name,Id,AccountNumber,AnnualRevenue', sb.getStringValue());
+	}
+
+	static testMethod void testFieldListBuilderCallsOverriddenAdd()
+	{
+		// Subclasses that override add(String) must still see each field the constructor adds
+		RecordingFieldListBuilder sb = new RecordingFieldListBuilder(
+			new List<Schema.SObjectField> { Account.Name, Account.Id, Account.Name });
+		system.assertEquals(new List<String> { 'Name', 'Id' }, sb.added);
+		system.assertEquals('Name,Id', sb.getStringValue());
+	}
+
+	static testMethod void testMultiCurrencyFieldListBuilderSelectsCurrencyIsoCodeOnce()
+	{
+		if(!UserInfo.isMultiCurrencyOrganization())
+			return;
+		Schema.SObjectField currencyIsoCode = Account.SObjectType.getDescribe().fields.getMap().get('CurrencyIsoCode');
+		fflib_StringBuilder.MultiCurrencyFieldListBuilder sb = new fflib_StringBuilder.MultiCurrencyFieldListBuilder(
+			new List<Schema.SObjectField> { Account.Name, currencyIsoCode });
+		system.assertEquals('Name,CurrencyIsoCode', sb.getStringValue());
+	}
+
+	private class RecordingFieldListBuilder extends fflib_StringBuilder.FieldListBuilder
+	{
+		// Not initialised here: the superclass constructor calls add(String) before this class's initialisers run
+		List<String> added;
+
+		RecordingFieldListBuilder(List<Schema.SObjectField> values)
+		{
+			super(values);
+		}
+
+		public override void add(String value)
+		{
+			if(added == null)
+				added = new List<String>();
+			added.add(value);
+			super.add(value);
+		}
 	}
 
 	static testMethod void testMultiCurrencyFieldListBuilder()
