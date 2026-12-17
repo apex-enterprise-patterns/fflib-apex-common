@@ -134,23 +134,37 @@ public virtual inherited sharing class fflib_StringBuilder
 	@NamespaceAccessible
 	public virtual with sharing class FieldListBuilder extends CommaDelimitedListBuilder
 	{
+		// Lower-cased field paths added by the constructors, since SOQL field names are case-insensitive
+		private Set<String> distinctPaths = new Set<String>();
+
 		@NamespaceAccessible
 		public FieldListBuilder(List<Schema.SObjectField> values)
 		{
 			this(values, null);
 		}
-		
+
 		@NamespaceAccessible
 		public FieldListBuilder(List<Schema.SObjectField> values, List<Schema.FieldSet> fieldSets)
 		{
 			// Create a distinct set of fields (or field paths) to select
 			for(Schema.SObjectField value : values)
-				add(String.valueOf(value)); // Alternative to value.getDescribe().getName()
-			
+				addDistinct(String.valueOf(value)); // Alternative to value.getDescribe().getName()
+
 			if(fieldSets!=null)
 				for(Schema.Fieldset fieldSet : fieldSets)
 					for(Schema.FieldSetMember fieldSetMember : fieldSet.getFields())
-						add(fieldSetMember.getFieldPath());
+						addDistinct(fieldSetMember.getFieldPath());
+		}
+
+		/**
+		 * Adds the field path unless it is already in the list, keeping the first occurrence.
+		 * Goes through add(String) so that subclasses overriding it still see every field.
+		 **/
+		@NamespaceAccessible
+		protected void addDistinct(String fieldPath)
+		{
+			if(distinctPaths.add(fieldPath.toLowerCase()))
+				add(fieldPath);
 		}
 	}
 	
@@ -173,7 +187,7 @@ public virtual inherited sharing class fflib_StringBuilder
 			
 			// Dynamically add CurrencyIsoCode field for multi-currency organisations
 			if(UserInfo.isMultiCurrencyOrganization())
-				add('CurrencyIsoCode');
+				addDistinct('CurrencyIsoCode');
 		}
 	}	
 }
