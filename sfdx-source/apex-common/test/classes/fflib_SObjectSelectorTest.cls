@@ -829,16 +829,25 @@ private with sharing class fflib_SObjectSelectorTest
         TaskSelector tSel = new TaskSelector();
         fflib_QueryFactory tQF = tSel.addQueryFactorySubselect(listEmailQF);
 
-        String expected
-                = 'SELECT name, id, annualrevenue, accountnumber, '
-                +   '(SELECT id, contractnumber, '
-                +     '(SELECT name, id, amount, closedate, '
-                +       '(SELECT id, name, '
-                +         '(SELECT id, subject FROM Tasks ORDER BY Subject ASC NULLS FIRST )  '
-                +       'FROM ListEmails ORDER BY Name ASC NULLS FIRST )  '
-                +     'FROM Opportunities ORDER BY Name ASC NULLS FIRST )  '
-                +   'FROM Contracts ORDER BY ContractNumber ASC NULLS FIRST )  '
-                + 'FROM Account WITH USER_MODE ORDER BY Name ASC NULLS FIRST ';
+        String expected = String.format(
+            'SELECT name, id, annualrevenue, accountnumber{0}, ' +
+                '(SELECT id, contractnumber{1}, ' +
+                    '(SELECT name, id, amount, closedate{2}, ' +
+                        '(SELECT id, name{3}, ' +
+                            '(SELECT id, subject{4} FROM Tasks ORDER BY {5} ASC NULLS FIRST )  ' +
+                        'FROM ListEmails ORDER BY {6} ASC NULLS FIRST )  ' +
+                    'FROM Opportunities ORDER BY {7} ASC NULLS FIRST )  ' +
+                'FROM Contracts ORDER BY {8} ASC NULLS FIRST )  ' +
+            'FROM Account WITH USER_MODE ORDER BY {9} ASC NULLS FIRST ',
+            new List<String>{
+                aSel.isCurrencyIsoCodeAvailable() ? ', currencyisocode' : '',
+                cSel.isCurrencyIsoCodeAvailable() ? ', currencyisocode' : '',
+                oppSel.isCurrencyIsoCodeAvailable() ? ', currencyisocode' : '',
+                listEmailSel.isCurrencyIsoCodeAvailable() ? ', currencyisocode' : '',
+                tSel.isCurrencyIsoCodeAvailable() ? ', currencyisocode' : '',
+                tSel.getOrderBy(), listEmailSel.getOrderBy(), oppSel.getOrderBy(), cSel.getOrderBy(), aSel.getOrderBy()
+            }
+        );
 
         Assert.areEqual(expected,aQF.toSOQL());
     }
